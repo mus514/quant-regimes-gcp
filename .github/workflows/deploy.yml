@@ -1,11 +1,12 @@
-name: CI Pipeline
-
+name: Deploy Cloud Function
 on:
   push:
     branches: [develop]
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - run: echo "Hello"
+
+
+
