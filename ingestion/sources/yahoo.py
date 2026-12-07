@@ -1,25 +1,48 @@
+import numpy as np
 import pandas as pd
-import yfinance as yf
-
 
 TICKERS = [
     "SPY", "XIU.TO", "EFA", "EEM", "TLT", "XBB.TO", "HYG", "GLD", "DBC", "VNQ",
     "^VIX", "^MOVE", "CL=F", "GC=F", "HG=F", "KRBN",
 ]
 
-def fetch(start: str, end: str) -> pd.DataFrame:
-    raw = yf.download(TICKERS, start=start, end=end, auto_adjust=False,
-                      group_by="ticker", threads=True, progress=False)
+ATTRIBUTES = ["open", "high", "low", "close", "adj_close", "volume"]
+
+
+def generate_mock_data(start: str, end: str, seed: int | None = None) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range(start=start, end=end, freq="B")  # Business days
+
+    if dates.empty:
+        return pd.DataFrame(columns=["obs_date", "attribute", "value", "series_id"])
 
     frames = []
     for t in TICKERS:
-        if t not in raw.columns.get_level_values(0):
-            continue
+        n = len(dates)
+        base_prices = rng.uniform(20.0, 500.0, size=n)
+        spread = rng.uniform(0.5, 5.0, size=n)
 
-        sub = raw[t].dropna(how="all").reset_index().rename(columns={"Date": "obs_date"})
-        long = sub.melt(id_vars="obs_date", var_name="attribute", value_name="value")
-        long["attribute"] = long["attribute"].str.lower().str.replace(" ", "_")
+        open_px = np.round(base_prices, 2)
+        high_px = np.round(base_prices + spread, 2)
+        low_px = np.round(np.maximum(1.0, base_prices - spread), 2)
+        close_px = np.round(rng.uniform(low_px, high_px), 2)
+        adj_close_px = np.round(close_px * rng.uniform(0.98, 1.02, size=n), 2)
+        volumes = rng.integers(100_000, 50_000_000, size=n).astype(float)
+
+        wide = pd.DataFrame(
+            {
+                "obs_date": dates,
+                "open": open_px,
+                "high": high_px,
+                "low": low_px,
+                "close": close_px,
+                "adj_close": adj_close_px,
+                "volume": volumes,
+            }
+        )
+
+        long = wide.melt(id_vars="obs_date", var_name="attribute", value_name="value")
         long["series_id"] = t
-        frames.append(long)
+        frames.append(long[["obs_date", "attribute", "value", "series_id"]])
 
     return pd.concat(frames, ignore_index=True)
