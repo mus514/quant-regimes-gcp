@@ -63,7 +63,5 @@ def generate_mock_data(start: str, end: str, seed: int | None = None) -> pd.Data
 def main(requets):
     df = generate_mock_data('2000-01-01', '2026-12-06', seed=42)
     df = gcs.to_bronze_frame(df, 'yahoo')
-
-    print(df.head(10))
     
     return gcs.write_parquet(df, 'quant-regime-datalake', 'yahoo', 'price')
