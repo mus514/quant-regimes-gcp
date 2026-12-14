@@ -1,0 +1,12 @@
+{
+  "memory": "8Gi",
+  "cpu": 2,
+  "timeout": "3600s",
+  "max_instances": 10,
+  "scheduler": {
+    "name": "yahoo-ingestion",
+    "cron": "0 4 * * 1-5",
+    "timezone": "America/Toronto",
+    "description": "Daily load of yahoo"
+  }
+}
